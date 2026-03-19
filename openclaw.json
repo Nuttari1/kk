@@ -1,247 +1,193 @@
 // ~/.openclaw/openclaw.json
 // OpenClaw AI Agent Team — 5-agent setup using Anthropic Claude + Telegram
-// Copy this file to ~/.openclaw/openclaw.json after running setup.sh
+// Run setup.sh to install this automatically, or copy it manually.
+//
+// Required env vars (set in .env or your shell):
+//   ANTHROPIC_API_KEY, TELEGRAM_BOT_TOKEN
 
 {
+  // ─── Logging ─────────────────────────────────────────────────────────────────
+  "logging": { "level": "info" },
+
+  // ─── Gateway ─────────────────────────────────────────────────────────────────
+  "gateway": { "mode": "local" },
+
   // ─── Model Providers ─────────────────────────────────────────────────────────
-  models: {
-    mode: "merge",
-    providers: {
-      anthropic: {
-        baseUrl: "https://api.anthropic.com",
-        apiKey: "${ANTHROPIC_API_KEY}",
-        api: "anthropic-messages",
-        models: [
+  "models": {
+    "mode": "merge",
+    "providers": {
+      "anthropic": {
+        "baseUrl": "https://api.anthropic.com",
+        "apiKey": "${ANTHROPIC_API_KEY}",
+        "api": "anthropic-messages",
+        "models": [
           {
-            id: "claude-opus-4-6",
-            name: "Claude Opus 4.6",
-            input: ["text", "image"],
-            contextWindow: 200000,
-            maxTokens: 8192,
+            "id": "claude-opus-4-6",
+            "name": "Claude Opus 4.6",
+            "input": ["text", "image"],
+            "contextWindow": 200000,
+            "maxTokens": 8192
           },
           {
-            id: "claude-sonnet-4-6",
-            name: "Claude Sonnet 4.6",
-            input: ["text", "image"],
-            contextWindow: 200000,
-            maxTokens: 8192,
-          },
-        ],
-      },
-    },
+            "id": "claude-sonnet-4-6",
+            "name": "Claude Sonnet 4.6",
+            "input": ["text", "image"],
+            "contextWindow": 200000,
+            "maxTokens": 8192
+          }
+        ]
+      }
+    }
   },
 
   // ─── Agents ──────────────────────────────────────────────────────────────────
-  agents: {
-    defaults: {
-      model: "anthropic/claude-sonnet-4-6",
-      workspace: "${HOME}/openclaw-workspace",
-      thinkingDefault: "medium",
-      maxConcurrent: 3,
-      sandbox: {
-        mode: "non-main",
-        backend: "docker",
+  "agents": {
+    "defaults": {
+      "model": "anthropic/claude-sonnet-4-6",
+      "workspace": "${HOME}/openclaw-workspace",
+      "thinkingDefault": "medium",
+      "maxConcurrent": 3,
+      "memorySearch": { "enabled": false },
+      "sandbox": { "mode": "off" },
+      "subagents": {
+        "maxConcurrent": 3,
+        "maxSpawnDepth": 3,
+        "maxChildrenPerAgent": 5,
+        "archiveAfterMinutes": 120
       },
-      subagents: {
-        maxConcurrent: 3,
-        maxSpawnDepth: 3,
-        maxChildrenPerAgent: 5,
-        archiveAfterMinutes: 120,
-      },
+      "heartbeat": { "every": "30m" }
     },
-    list: [
+    "list": [
       // ── 1. Max — Coordinator (default, routes to all others) ──────────────
       {
-        id: "max",
-        default: true,
-        name: "Max",
-        model: "anthropic/claude-opus-4-6",
-        workspace: "${HOME}/openclaw-workspace/max",
-        identity: {
-          name: "Max",
-          emoji: "🧠",
+        "id": "max",
+        "default": true,
+        "name": "Max",
+        "model": "anthropic/claude-opus-4-6",
+        "workspace": "${HOME}/openclaw-workspace/max",
+        "identity": { "name": "Max", "emoji": "🧠" },
+        "subagents": {
+          "allowAgents": ["nova", "spark", "quill", "helix"]
         },
-        tools: {
-          profile: "full",
-        },
-        subagents: {
-          allowAgents: ["nova", "spark", "quill", "helix"],
-          maxConcurrent: 4,
-          maxSpawnDepth: 2,
-        },
-        params: {
-          temperature: 0.4,
-        },
+        "params": { "temperature": 0.4 },
+        "tools": { "profile": "full" }
       },
 
       // ── 2. Nova — Researcher ──────────────────────────────────────────────
       {
-        id: "nova",
-        name: "Nova",
-        model: "anthropic/claude-sonnet-4-6",
-        workspace: "${HOME}/openclaw-workspace/nova",
-        identity: {
-          name: "Nova",
-          emoji: "🔍",
-        },
-        tools: {
-          profile: "full",
-          web: {
-            search: { enabled: true },
-            fetch: { enabled: true },
-          },
-        },
-        params: {
-          temperature: 0.3,
-        },
+        "id": "nova",
+        "name": "Nova",
+        "model": "anthropic/claude-sonnet-4-6",
+        "workspace": "${HOME}/openclaw-workspace/nova",
+        "identity": { "name": "Nova", "emoji": "🔍" },
+        "params": { "temperature": 0.3 },
+        "tools": { "profile": "full" }
       },
 
       // ── 3. Spark — Developer ─────────────────────────────────────────────
       {
-        id: "spark",
-        name: "Spark",
-        model: "anthropic/claude-opus-4-6",
-        workspace: "${HOME}/openclaw-workspace/spark",
-        identity: {
-          name: "Spark",
-          emoji: "⚡",
-        },
-        tools: {
-          profile: "coding",
-          exec: {
-            security: "allowlist",
-          },
-        },
-        sandbox: {
-          mode: "all",
-          backend: "docker",
-          workspaceAccess: "rw",
-        },
-        params: {
-          temperature: 0.2,
-        },
+        "id": "spark",
+        "name": "Spark",
+        "model": "anthropic/claude-opus-4-6",
+        "workspace": "${HOME}/openclaw-workspace/spark",
+        "identity": { "name": "Spark", "emoji": "⚡" },
+        "sandbox": { "mode": "all", "workspaceAccess": "rw" },
+        "params": { "temperature": 0.2 },
+        "tools": {
+          "profile": "coding",
+          "exec": { "security": "allowlist" }
+        }
       },
 
       // ── 4. Quill — Writer ────────────────────────────────────────────────
       {
-        id: "quill",
-        name: "Quill",
-        model: "anthropic/claude-sonnet-4-6",
-        workspace: "${HOME}/openclaw-workspace/quill",
-        identity: {
-          name: "Quill",
-          emoji: "✍️",
-        },
-        tools: {
-          profile: "messaging",
-        },
-        params: {
-          temperature: 0.7,
-        },
+        "id": "quill",
+        "name": "Quill",
+        "model": "anthropic/claude-sonnet-4-6",
+        "workspace": "${HOME}/openclaw-workspace/quill",
+        "identity": { "name": "Quill", "emoji": "✍️" },
+        "params": { "temperature": 0.7 },
+        "tools": { "profile": "messaging" }
       },
 
       // ── 5. Helix — System Automator ──────────────────────────────────────
       {
-        id: "helix",
-        name: "Helix",
-        model: "anthropic/claude-sonnet-4-6",
-        workspace: "${HOME}/openclaw-workspace/helix",
-        identity: {
-          name: "Helix",
-          emoji: "⚙️",
-        },
-        tools: {
-          profile: "full",
-          exec: {
-            security: "allowlist",
-          },
-        },
-        sandbox: {
-          mode: "non-main",
-          backend: "docker",
-          workspaceAccess: "rw",
-        },
-        params: {
-          temperature: 0.1,
-        },
-      },
-    ],
+        "id": "helix",
+        "name": "Helix",
+        "model": "anthropic/claude-sonnet-4-6",
+        "workspace": "${HOME}/openclaw-workspace/helix",
+        "identity": { "name": "Helix", "emoji": "⚙️" },
+        "sandbox": { "mode": "non-main", "workspaceAccess": "rw" },
+        "params": { "temperature": 0.1 },
+        "tools": {
+          "profile": "full",
+          "exec": { "security": "allowlist" }
+        }
+      }
+    ]
+  },
+
+  // ─── Global Tools ────────────────────────────────────────────────────────────
+  "tools": {
+    "profile": "full",
+    "web": {
+      "search": { "enabled": true },
+      "fetch": { "enabled": true }
+    }
   },
 
   // ─── Telegram Channel ────────────────────────────────────────────────────────
-  channels: {
-    telegram: {
-      botToken: "${TELEGRAM_BOT_TOKEN}",
-      enabled: true,
-      dmPolicy: "allowlist",
-      allowFrom: ["${YOUR_TELEGRAM_USER_ID}"],
-      groupPolicy: "allowlist",
-      streaming: "block",
-      reactionLevel: "minimal",
-    },
+  "channels": {
+    "telegram": {
+      "enabled": true,
+      "botToken": "${TELEGRAM_BOT_TOKEN}",
+      "dmPolicy": "allowlist",
+      "allowFrom": ["${YOUR_TELEGRAM_USER_ID}"],
+      "groupPolicy": "allowlist",
+      "streaming": "block",
+      "reactionLevel": "minimal"
+    }
   },
 
-  // ─── Bindings — route Telegram messages to agents ────────────────────────────
+  // ─── Bindings — route Telegram messages to specific agents ───────────────────
   // Max handles all DMs by default (he is the default agent).
-  // You can create Telegram forum topics and bind each topic to a specific agent.
-  // Replace the group/topic IDs below with your actual Telegram group + topic IDs.
-  bindings: [
-    // Example: bind a Telegram forum topic to Nova (Researcher)
+  // Uncomment and edit to route Telegram forum topics to specialist agents.
+  "bindings": [
     // {
-    //   type: "route",
-    //   agentId: "nova",
-    //   comment: "Nova research topic",
-    //   match: {
-    //     channel: "telegram",
-    //     peer: { kind: "group", id: "-1001234567890:topic:2" }
+    //   "type": "route",
+    //   "agentId": "nova",
+    //   "comment": "Nova research topic",
+    //   "match": {
+    //     "channel": "telegram",
+    //     "peer": { "kind": "group", "id": "-1001234567890:topic:2" }
     //   }
     // },
-
-    // Example: bind a forum topic to Spark (Coder)
     // {
-    //   type: "route",
-    //   agentId: "spark",
-    //   comment: "Spark coding topic",
-    //   match: {
-    //     channel: "telegram",
-    //     peer: { kind: "group", id: "-1001234567890:topic:3" }
+    //   "type": "route",
+    //   "agentId": "spark",
+    //   "comment": "Spark coding topic",
+    //   "match": {
+    //     "channel": "telegram",
+    //     "peer": { "kind": "group", "id": "-1001234567890:topic:3" }
     //   }
     // },
-
-    // Example: bind a forum topic to Quill (Writer)
     // {
-    //   type: "route",
-    //   agentId: "quill",
-    //   comment: "Quill writing topic",
-    //   match: {
-    //     channel: "telegram",
-    //     peer: { kind: "group", id: "-1001234567890:topic:4" }
+    //   "type": "route",
+    //   "agentId": "quill",
+    //   "comment": "Quill writing topic",
+    //   "match": {
+    //     "channel": "telegram",
+    //     "peer": { "kind": "group", "id": "-1001234567890:topic:4" }
     //   }
     // },
-
-    // Example: bind a forum topic to Helix (System)
     // {
-    //   type: "route",
-    //   agentId: "helix",
-    //   comment: "Helix system topic",
-    //   match: {
-    //     channel: "telegram",
-    //     peer: { kind: "group", id: "-1001234567890:topic:5" }
+    //   "type": "route",
+    //   "agentId": "helix",
+    //   "comment": "Helix system topic",
+    //   "match": {
+    //     "channel": "telegram",
+    //     "peer": { "kind": "group", "id": "-1001234567890:topic:5" }
     //   }
-    // },
-  ],
-
-  // ─── Global Tools ────────────────────────────────────────────────────────────
-  tools: {
-    profile: "full",
-    web: {
-      search: { enabled: true },
-      fetch: { enabled: true },
-    },
-  },
-
-  // ─── Logging ─────────────────────────────────────────────────────────────────
-  logging: {
-    level: "info",
-  },
+    // }
+  ]
 }
